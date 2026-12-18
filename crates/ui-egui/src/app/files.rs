@@ -68,11 +68,15 @@ impl SheetApp {
             }
             self.notice = Some(Notice { text, kind: NoticeKind::Warning, action: Some(("What this means".into(), "macros".into())) });
         } else {
+            // A fixed notice (the decrypted-workbook one) has a translation; others show as they are.
+            let first = self.ui.language.tr_error(msgs[0]);
             let mut text = if msgs.len() == 1 {
-                // A fixed notice (the decrypted-workbook one) has a translation; others show as they are.
-                self.ui.language.tr_error(msgs[0])
+                first
             } else {
-                format!("{} items in this file were handled differently. First: {}", msgs.len(), msgs[0])
+                let count = msgs.len().to_string();
+                self.ui
+                    .language
+                    .tr_fill("{count} items in this file were handled differently. First: {first}", &[("count", &count), ("first", &first)])
             };
             if let Some(sheets) = sheets.filter(|warning| *warning != msgs[0]) {
                 text.push('\n');
@@ -226,5 +230,28 @@ mod tests {
             assert_eq!(notice.kind, NoticeKind::Warning);
             assert_eq!(notice.action.as_ref().map(|(_, action)| action.as_str()), Some("macros"));
         }
+    }
+
+    #[test]
+    fn several_open_warnings_are_summed_up_in_the_interface_language() {
+        use crate::i18n::Language;
+        let mut session = gridcraft_engine::Session::new();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Default::default());
+        let ja = Language::Ja;
+        app.ui.language = ja;
+        let unkept = gridcraft_engine::io::DECRYPTED_UNKEPT_NOTICE;
+        let other = "links to external workbooks are not supported";
+        assert_ne!(ja.tr(unkept), unkept, "the notice has a Japanese translation");
+
+        app.show_open_warnings(&json!({"warnings": [unkept]}));
+        assert_eq!(app.notice.as_ref().unwrap().text, ja.tr(unkept));
+
+        // More than one: the summary and its first item are translated; the rest are counted.
+        app.show_open_warnings(&json!({"warnings": [unkept, other]}));
+        let template = "{count} items in this file were handled differently. First: {first}";
+        assert_ne!(ja.tr(template), template, "the summary has a Japanese translation");
+        let expected = ja.tr(template).replace("{count}", "2").replace("{first}", ja.tr(unkept));
+        assert_eq!(app.notice.as_ref().unwrap().text, expected);
     }
 }

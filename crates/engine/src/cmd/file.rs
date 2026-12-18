@@ -66,13 +66,11 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     // An encrypted workbook keeps the password it opened with, so Save encrypts it again. A
     // password Excel wouldn't take for a new file (another app's, longer than Excel allows) can't
     // be kept: that workbook gets no save path, so Save never replaces the encrypted original
-    // with an unprotected copy, and the notice says it saves without the password.
+    // with an unprotected copy, and the notice says it saves without the password. A kept
+    // password needs no notice: nothing is handled differently, as in Excel.
     let encryption = if encrypted { str_param(p, "password").and_then(|pw| crate::io::Password::new(pw).ok()) } else { None };
-    if encrypted
-        && encryption.is_none()
-        && let Some(notice) = warnings.iter_mut().find(|w| w.as_str() == crate::io::DECRYPTED_NOTICE)
-    {
-        *notice = crate::io::DECRYPTED_UNKEPT_NOTICE.into();
+    if encrypted && encryption.is_none() {
+        warnings.insert(0, crate::io::DECRYPTED_UNKEPT_NOTICE.into());
     }
     // A password to modify: the right one or a read-only open, or the workbook doesn't open.
     let mut read_only = false;
@@ -125,8 +123,7 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let i = s.add_document(doc);
     // The decrypted-workbook notice is for the info bar, not a message box.
-    let shown: Vec<&str> =
-        warnings.iter().map(String::as_str).filter(|w| *w != crate::io::DECRYPTED_NOTICE && *w != crate::io::DECRYPTED_UNKEPT_NOTICE).collect();
+    let shown: Vec<&str> = warnings.iter().map(String::as_str).filter(|w| *w != crate::io::DECRYPTED_UNKEPT_NOTICE).collect();
     if !shown.is_empty() {
         let mut message = shown.iter().take(5).copied().collect::<Vec<_>>().join("\n\n");
         if shown.len() > 5 {

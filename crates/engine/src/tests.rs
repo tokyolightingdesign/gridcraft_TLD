@@ -7100,13 +7100,14 @@ fn encrypted_workbooks_open_with_their_password() {
     }
     assert!(s.documents().is_empty());
 
-    // The right password opens it: no save path, the file name as title, the notice first.
+    // The right password opens it: no save path, the file name as title, and no warning, since
+    // the password is kept (as in Excel, File › Info says it needs one).
     let r = open(&mut s, Some(PW)).unwrap();
-    assert_eq!(r["warnings"][0], crate::io::DECRYPTED_NOTICE);
+    assert_eq!(r["warnings"], json!([]));
     assert_eq!(r["title"], "Secret.xlsx");
     assert_eq!(v(&s, "A1"), Value::Number(42.0));
     assert_eq!(s.doc().unwrap().path, None);
-    // The notice belongs in the info bar, not a message box.
+    assert!(s.doc().unwrap().encryption.is_some());
     assert!(!s.take_ui_requests().iter().any(|r| matches!(r, crate::UiRequest::Message(_))));
     let journal = serde_json::to_string(&s.journal).unwrap();
     assert!(!journal.contains(PW), "the password never reaches the journal");

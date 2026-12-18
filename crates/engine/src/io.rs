@@ -59,11 +59,9 @@ pub const PASSWORD_REQUIRED: &str = "is password-protected. Enter its password t
 pub const MODIFY_PASSWORD_REQUIRED: &str = "is reserved by its author. Enter the password to modify it, or open it read-only.";
 /// The error for a wrong password contains this.
 pub const WRONG_PASSWORD: &str = "The password is incorrect.";
-/// The first open warning of a workbook decrypted with its password.
-pub const DECRYPTED_NOTICE: &str =
-    "This workbook is password-protected. Saving keeps its password; File › Info › Encrypt with Password changes or removes it.";
-/// [`DECRYPTED_NOTICE`] for a workbook whose password GridCraft can't encrypt with again (empty,
-/// or longer than Excel allows): it saves without one.
+/// The first open warning of a workbook decrypted with a password GridCraft can't encrypt with
+/// again (empty, or longer than Excel allows): it saves without one. A workbook whose password is
+/// kept opens with no notice, as in Excel; File › Info says it needs a password.
 pub const DECRYPTED_UNKEPT_NOTICE: &str = "This workbook was password-protected with a password GridCraft can't save with. Save As writes it without a password; File › Info › Encrypt with Password sets a new one.";
 /// The error for saving a password-protected workbook in a format that can't hold the password
 /// and would become the workbook's file (a GridCraft workbook, `.json`).
@@ -134,9 +132,8 @@ pub fn open_bytes_with(name: &str, bytes: &[u8], password: Option<&str>, csv_as_
     if gridcraft_xlsx::sniff(&plain) == gridcraft_xlsx::Format::Encrypted {
         return Err(EngineError::Other(format!("We can't open '{name}': the encrypted file is damaged (it holds another encrypted file).")));
     }
-    let (mut wb, mut warnings) = open_plain(name, &plain, csv_as_text)?;
+    let (mut wb, warnings) = open_plain(name, &plain, csv_as_text)?;
     fit_imported_rows(&mut wb);
-    warnings.insert(0, DECRYPTED_NOTICE.into());
     Ok((wb, warnings))
 }
 

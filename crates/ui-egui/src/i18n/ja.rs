@@ -1200,8 +1200,8 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ),
     ("passwords are at most 255 characters", "パスワードは 255 文字以内で指定してください。"),
     (
-        "This workbook is password-protected. Saving keeps its password; File › Info › Encrypt with Password changes or removes it.",
-        "このブックはパスワードで保護されています。保存してもパスワードは保持されます。変更または解除するには [ファイル] › [情報] › [パスワードを使用して暗号化] を使用します。",
+        "{count} items in this file were handled differently. First: {first}",
+        "このファイルの {count} 件の項目は、元のファイルとは異なる扱いになりました。1 件目: {first}",
     ),
     (
         "This workbook was password-protected with a password GridCraft can't save with. Save As writes it without a password; File › Info › Encrypt with Password sets a new one.",

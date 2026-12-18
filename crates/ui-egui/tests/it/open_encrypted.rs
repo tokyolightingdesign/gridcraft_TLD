@@ -64,8 +64,8 @@ fn opening_an_encrypted_file_asks_for_its_password() {
     assert_eq!(h.state().dialog.as_ref().and_then(|d| d.values.get("path")), Some(&json!(p)));
     h.state_mut().message = None;
 
-    // The right one opens the workbook: its file kept (Save encrypts it again), in Recent, with
-    // the notice.
+    // The right one opens the workbook: its file kept (Save encrypts it again), in Recent, and no
+    // notice, since the password is kept (File › Info says the workbook needs one, as in Excel).
     h.state_mut().dialog.as_mut().unwrap().values.insert("password".into(), json!(PW));
     h.get_by_label("   OK   ").click();
     h.run_steps(3);
@@ -74,7 +74,7 @@ fn opening_an_encrypted_file_asks_for_its_password() {
     assert_eq!(h.state().session.active().unwrap().path.as_deref(), Some(p.as_str()));
     assert!(h.state().session.active().unwrap().encryption.is_some());
     assert_eq!(h.state().ui.recent.first(), Some(&p));
-    assert!(h.state().notice.as_ref().is_some_and(|n| n.text.contains("password-protected")));
+    assert!(h.state().notice.is_none(), "{:?}", h.state().notice.as_ref().map(|n| &n.text));
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
 
@@ -127,8 +127,10 @@ fn password_protected_open_shows_the_google_sheets_fallback_advisory() {
     h.run_steps(3);
     assert_eq!(dialog(&h), None);
     assert_eq!(a1(&h), Value::Number(42.0));
+    // The advisory is the only notice: a kept password isn't one, so nothing pushes it aside.
     let notice = h.state().notice.as_ref().expect("open notices").text.as_str();
-    assert!(notice.contains("password-protected"), "{notice}");
+    assert!(!notice.contains("password-protected"), "{notice}");
+    assert!(notice.starts_with(gridcraft_engine::io::GOOGLE_SHEETS_ADVISORY_PREFIX), "{notice}");
     assert!(notice.contains("may keep returning saved fallback values"), "{notice}");
     assert!(notice.contains("Unsupported functions include QUERY."), "{notice}");
 }

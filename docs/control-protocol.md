@@ -154,8 +154,12 @@ system language.
 workbook (Agile or Standard encryption). Without `password` it returns an error containing
 "is password-protected. Enter its password to open it." and never opens a dialog; a wrong
 password returns "The password is incorrect." The password is left out of the journal and never
-quoted in an error. The opened workbook has no save path, so Save asks where to save it, without
-the password, and never replaces the encrypted original.
+quoted in an error. The opened workbook keeps its file and its password: Save encrypts it again
+with the same password, and opening it reports no warning for the password (as in Excel).
+`file.encrypt` (File › Info › Encrypt with Password) sets, changes or removes the password. A
+password GridCraft can't save with (longer than 255 characters) is the exception: that workbook
+opens with a warning and no save path, so Save asks where to save it, without the password, and
+never replaces the encrypted original.
 
 For a headless equivalent (no window), use `gridcraft-cli mcp` or `gridcraft-cli run`;
 see [`mcp.md`](mcp.md) and [`cli.md`](cli.md).
