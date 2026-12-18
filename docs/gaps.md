@@ -1,6 +1,6 @@
 # Gaps
 
-> **Last reviewed:** 2026-10-11 · **Last updated:** 2026-12-10 · **Change:** minor (§2: defined names are static precedents; earlier: §14: page breaks in Normal view; earlier: `cargo xtask bench`: measured recalc baselines; earlier: File › Print › Settings: Print Selection; earlier: §5: Arabic PDF output preserves cell direction, joined glyphs and RTL sheet geometry; earlier: §17: equations; earlier: §13: Solver Sensitivity report; earlier: §4: chart resizing is no longer a gap; earlier: §13: Analysis ToolPak has all 19 tools; earlier: §4: chart data tables implemented with XLSX round-trip and print/PDF; earlier: §13: Solver Options; earlier: §13: Solver Load/Save Model and Reset All) · **Target:** Microsoft Excel (Microsoft 365)
+> **Last reviewed:** 2026-10-11 · **Last updated:** 2026-12-18 · **Change:** minor (§7: encrypted workbooks are saved with their password; earlier: §2: defined names are static precedents; earlier: §14: page breaks in Normal view; earlier: `cargo xtask bench`: measured recalc baselines; earlier: File › Print › Settings: Print Selection; earlier: §5: Arabic PDF output preserves cell direction, joined glyphs and RTL sheet geometry; earlier: §17: equations; earlier: §13: Solver Sensitivity report; earlier: §4: chart resizing is no longer a gap; earlier: §13: Analysis ToolPak has all 19 tools; earlier: §4: chart data tables implemented with XLSX round-trip and print/PDF; earlier: §13: Solver Options; earlier: §13: Solver Load/Save Model and Reset All) · **Target:** Microsoft Excel (Microsoft 365)
 
 
 Every known shortfall against Excel, one entry each, ranked by user impact (what blocks someone
@@ -111,16 +111,16 @@ No alpha blockers: every core workflow passes the [alpha gate](roadmap.md#alpha-
   oracle suite of §15 can say the category is clear rather than only these five reports being so.
 - **Estimate:** — [function-parity.md](function-parity.md#formula-language)
 
-### 7. Legacy `.xls` only partly read; encrypted workbooks can't be saved with a password (FF)
+### 7. Legacy `.xls` only partly read (FF)
 - **Evidence:** #121: Excel 97-2003 (BIFF8) `.xls` files now open (values, formulas, number
   formats, merges, sizes, names, and cell formatting: fonts, fills, borders, alignment); exact theme colours (XFExt), charts, pictures, comments, conditional
   formats, validation and BIFF5 files are not read, and `.xls` is never written. Password-encrypted
-  `.xlsx` workbooks (Agile and Standard encryption) open with their password since #11, but are
-  saved without it: GridCraft can't write an encrypted file yet. Encrypted `.xls` (FILEPASS) and
-  RC4-encrypted files are still refused with a message.
+  `.xlsx` workbooks (Agile and Standard encryption) open with their password since #11 and are
+  saved with it (Agile encryption; File › Info › Encrypt with Password sets one). Encrypted `.xls`
+  (FILEPASS) and RC4-encrypted files are still refused with a message.
 - **Impact:** common in finance, government and anything older than 2007; encrypted files are
   routine in business.
-- **Estimate:** 14–21 h (`.xls` objects 10–15, encryption 4–6). [file-format-parity.md](file-format-parity.md)
+- **Estimate:** 10–15 h (`.xls` objects). [file-format-parity.md](file-format-parity.md)
 
 ### 8. PivotTables: no slicers, calculated items, PivotCharts; unverified in Excel (F)
 - **Evidence:** `parity-checklist.md` missing `insert.slicer`, `insert.timeline`,
@@ -221,6 +221,7 @@ No alpha blockers: every core workflow passes the [alpha gate](roadmap.md#alpha-
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-18 | minor | §7: password-encrypted workbooks are saved with their password (File › Info › Encrypt with Password, `file.encrypt`); the estimate drops the 4–6 h of encryption work |
 | 2026-12-10 | minor | §2: names as static precedents, names parsed when written; measured 2026-12-09 and 10 against main as of `eef35f26`: about 8× faster (~1,292 s → ~165 s) to open, edit three times and save a LAMBDA-heavy workbook of 51,014 formulas |
 | 2026-11-03 | minor | §9: key-tip sequences cover permanent ribbon tabs; Table Design, Chart Design and Header & Footer remain unbound |
 | 2026-11-02 | minor | §17: equations (Insert › Equation, LaTeX source, gallery, editor) |

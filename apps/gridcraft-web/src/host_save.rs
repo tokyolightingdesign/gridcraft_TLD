@@ -28,7 +28,8 @@ pub fn sync_saved(saved: &[String], app: &mut SheetApp) {
     if let Some(name) = saved.iter().rev().find(|name| is_workbook(name))
         && let Some(doc) = app.session.active_mut()
     {
-        doc.saved = doc.wb.clone();
+        // The download was encoded with the workbook's password, if it has one (`file.saveBytes`).
+        doc.mark_saved();
         if doc.path.is_none() {
             doc.title = name.clone();
         }

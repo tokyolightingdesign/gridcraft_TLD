@@ -675,6 +675,8 @@ fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
     let path = d.path.clone();
     let sheets = d.wb.sheets.len();
     let protected = d.wb.protected_structure;
+    let encrypted = d.encryption.is_some();
+    let encryption_unsaved = d.encryption != d.saved_encryption;
     let current: Vec<String> = {
         let pr = &d.wb.props;
         vec![pr.title.clone(), pr.subject.clone(), pr.author.clone(), pr.company.clone(), pr.keywords.clone(), pr.description.clone()]
@@ -703,6 +705,24 @@ fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
                 "Sheet structure is locked: sheets can't be added, moved, renamed or deleted."
             } else {
                 "Lock the sheet structure so sheets can't be added, moved, renamed or deleted."
+            };
+            dim(ui, lang.tr(text));
+        });
+    });
+    ui.add_space(12.0);
+    ui.horizontal(|ui| {
+        if square_button(ui, Icon::Lock, lang.tr("Encrypt with Password")).clicked() {
+            app.run_or_alert("file.encrypt", json!({}));
+        }
+        ui.add_space(12.0);
+        ui.vertical(|ui| {
+            ui.add_space(14.0);
+            ui.label(RichText::new(lang.tr("Encrypt with Password")).font(theme::ui_bold(13.5)).color(t.text));
+            let text = match (encrypted, encryption_unsaved) {
+                (true, false) => "A password is required to open this workbook.",
+                (true, true) => "A password will be required to open this workbook once it is saved.",
+                (false, true) => "The password will be removed when the workbook is saved.",
+                (false, false) => "Require a password to open this workbook.",
             };
             dim(ui, lang.tr(text));
         });

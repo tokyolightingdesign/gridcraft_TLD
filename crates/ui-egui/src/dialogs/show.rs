@@ -102,6 +102,12 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
                 v["columns"] = Json::Array(t.split(',').map(|c| json!(c.trim().to_ascii_uppercase())).collect());
             }
         }
+        "encryptPassword" => {
+            // Only the password goes to `file.encrypt`: the check box sends an empty one, which
+            // removes it.
+            let remove = d.values.get("removePassword").and_then(Json::as_bool) == Some(true);
+            v = json!({"password": if remove { "" } else { d.values.get("password").and_then(Json::as_str).unwrap_or_default() }});
+        }
         "allowEditRanges" => {
             if let Some(m) = v.as_object_mut() {
                 // Blank fields mean "unchanged"; the check box clears a password.
@@ -497,6 +503,9 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             open = false;
         }
     }
+    if confirm && d.name == "encryptPassword" {
+        (confirm, open) = check_encrypt_password(app, &mut d);
+    }
     if confirm && d.command.is_some() && home_sheet_deleted(app, &mut d) {
         // References without a sheet name would land on whichever sheet is shown now.
         app.message = Some((d.title.clone(), SHEET_DELETED.into()));
@@ -564,6 +573,29 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     } else if let Some(back) = d.back.take() {
         app.dialog = Some(*back);
     }
+}
+
+/// Shown when Encrypt with Password's two boxes differ.
+const PASSWORDS_DIFFER: &str = "The passwords don't match. Type the same password in both boxes.";
+
+/// OK in Encrypt with Password, before `file.encrypt` runs: returns (run it, keep the dialog
+/// open). Both boxes must hold the same password, which is never guessed at: on a mismatch the
+/// second box is cleared and the dialog stays. Empty boxes change nothing (the check box removes
+/// a password), so the dialog just closes.
+fn check_encrypt_password(app: &mut SheetApp, d: &mut Dialog) -> (bool, bool) {
+    if d.values.get("removePassword").and_then(Json::as_bool) == Some(true) {
+        return (true, true);
+    }
+    let text = |key: &str| d.values.get(key).and_then(Json::as_str).unwrap_or_default();
+    if text("password") != text("confirmPassword") {
+        d.values.insert("confirmPassword".into(), json!(""));
+        app.message = Some((d.title.clone(), PASSWORDS_DIFFER.into()));
+        return (false, true);
+    }
+    if text("password").is_empty() {
+        return (false, false);
+    }
+    (true, true)
 }
 
 /// OK in Open Hyperlink; returns whether the prompt closes. A pass that carries control-channel
@@ -718,8 +750,10 @@ pub(super) fn track_pick(pick: &mut RefPick, r: &egui::Response, typed: bool) {
 pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
     // Field labels, choices and notes are English source strings, translated as they are drawn.
     let lang = crate::i18n::current(ui.ctx());
+    // One "Show password" box, under the last password field, reveals them all.
+    let last_password = d.fields.iter().rposition(|f| matches!(f, Field::Password { .. }));
     egui::Grid::new("form").num_columns(1).spacing(vec2(8.0, 6.0)).show(ui, |ui| {
-        for f in d.fields.clone() {
+        for (i, f) in d.fields.clone().into_iter().enumerate() {
             match f {
                 Field::Text { key, label } => {
                     ui.vertical(|ui| {
@@ -759,7 +793,9 @@ pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         {
                             d.values.insert(key.into(), json!(s));
                         }
-                        ui.checkbox(&mut d.show_password, lang.tr("Show password"));
+                        if last_password == Some(i) {
+                            ui.checkbox(&mut d.show_password, lang.tr("Show password"));
+                        }
                     });
                 }
                 Field::Number { key, label } => {

@@ -172,6 +172,11 @@ impl SheetApp {
         if id == "insert.recommendedCharts" && params.get("type").is_none() {
             return self.open_dialog("recommendedCharts", json!({}));
         }
+        // Encrypt with Password with no password given (File › Info, command search) asks for one
+        // twice; programmatic callers of `run` must give it.
+        if id == "file.encrypt" && params.get("password").is_none() {
+            return self.open_dialog("encryptPassword", json!({}));
+        }
         // Switch Windows with no window named (key tip, command search) opens the View tab's
         // list to choose from; programmatic callers of `run` get the list back.
         if id == "view.switchWindows" && ["window", "doc"].iter().all(|k| params.get(*k).is_none_or(Json::is_null)) {

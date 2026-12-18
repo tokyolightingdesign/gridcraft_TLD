@@ -102,6 +102,8 @@ mod tests {
             "file.open",
             "file.close",
             "file.new",
+            // A macro that set a password the person doesn't know would lock them out of their file.
+            "file.encrypt",
             "app.commands",
             "window.activate",
             "automate.runScript",

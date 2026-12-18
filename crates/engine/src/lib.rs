@@ -234,6 +234,13 @@ pub struct DocState {
     /// The Distinct Count PivotTable value fields (sheet, pivot, value) an .xlsx save has already
     /// told the user about (#3336), so only a field not yet disclosed raises the notice again.
     pub distinct_disclosed: Vec<(usize, usize, usize)>,
+    /// The password to open this workbook (File › Info › Encrypt with Password, `file.encrypt`,
+    /// or the one an encrypted workbook was opened with): an `.xlsx` save writes an encrypted file
+    /// that asks for it. Held only here, never in the workbook, the journal or a result.
+    pub encryption: Option<io::Password>,
+    /// `encryption` as the workbook's file has it: a password set or removed since makes the
+    /// workbook dirty until it is saved.
+    pub saved_encryption: Option<io::Password>,
 }
 
 static NEXT_UID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -406,10 +413,17 @@ impl DocState {
             edits: None,
             go_to_recent: vec![],
             distinct_disclosed: vec![],
+            encryption: None,
+            saved_encryption: None,
         }
     }
     pub fn is_dirty(&self) -> bool {
-        !Arc::ptr_eq(&self.wb, &self.saved)
+        !Arc::ptr_eq(&self.wb, &self.saved) || self.encryption != self.saved_encryption
+    }
+    /// The workbook's file now holds the workbook as it is, with its password (or none).
+    pub fn mark_saved(&mut self) {
+        self.saved = self.wb.clone();
+        self.saved_encryption.clone_from(&self.encryption);
     }
     pub fn sheet_index(&self) -> usize {
         self.wb.active_sheet()

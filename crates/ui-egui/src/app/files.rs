@@ -69,7 +69,8 @@ impl SheetApp {
             self.notice = Some(Notice { text, kind: NoticeKind::Warning, action: Some(("What this means".into(), "macros".into())) });
         } else {
             let mut text = if msgs.len() == 1 {
-                msgs[0].to_string()
+                // A fixed notice (the decrypted-workbook one) has a translation; others show as they are.
+                self.ui.language.tr_error(msgs[0])
             } else {
                 format!("{} items in this file were handled differently. First: {}", msgs.len(), msgs[0])
             };

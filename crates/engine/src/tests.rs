@@ -7112,25 +7112,81 @@ fn encrypted_workbooks_open_with_their_password() {
     assert!(!journal.contains(PW), "the password never reaches the journal");
 }
 
+/// The A1 value of `bytes`, an encrypted workbook, after checking that only `password` opens it.
+fn a1_behind(bytes: &[u8], password: &str) -> Value {
+    assert_eq!(gridcraft_xlsx::sniff(bytes), gridcraft_xlsx::Format::Encrypted);
+    let err = crate::io::open_bytes("Secret.xlsx", bytes).unwrap_err().to_string();
+    assert!(err.contains(crate::io::PASSWORD_REQUIRED), "{err}");
+    let (wb, _) = crate::io::open_bytes_with_password("Secret.xlsx", bytes, Some(password)).unwrap();
+    wb.active().unwrap().value(CellRef::parse("A1").unwrap())
+}
+
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
-fn a_decrypted_workbook_never_overwrites_its_encrypted_original() {
+fn a_decrypted_workbook_saves_over_its_original_still_encrypted() {
     const PW: &str = "synthetic-pw-5522";
     let nonce = unique_nonce();
     let dir = std::env::temp_dir().join(format!("gridcraft-encrypted-{}-{nonce}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let path = dir.join("Secret.xlsx");
-    let bytes = encrypted_book(PW);
-    std::fs::write(&path, &bytes).unwrap();
+    std::fs::write(&path, encrypted_book(PW)).unwrap();
 
     let mut s = s();
     s.execute("file.open", json!({"path": path, "password": PW})).unwrap();
-    assert_eq!(s.doc().unwrap().path, None);
-    s.take_ui_requests();
+    assert!(!s.doc().unwrap().is_dirty());
     s.execute("cell.set", json!({"cell": "A1", "input": "43"})).unwrap();
+    s.take_ui_requests();
     s.execute("file.save", json!({})).unwrap();
-    assert!(s.take_ui_requests().iter().any(|r| matches!(r, crate::UiRequest::Dialog(name, _) if name == "saveAs")));
-    assert_eq!(std::fs::read(&path).unwrap(), bytes, "the encrypted original is untouched");
+    let asked = s.take_ui_requests().iter().any(|r| matches!(r, crate::UiRequest::Dialog(name, _) if name == "saveAs"));
+    assert!(!asked, "Save writes the file it came from");
+    assert!(!s.doc().unwrap().is_dirty());
+    assert_eq!(a1_behind(&std::fs::read(&path).unwrap(), PW), Value::Number(43.0), "never an unprotected copy");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn encrypt_with_password_is_an_unsaved_change_that_every_xlsx_save_keeps() {
+    const PW: &str = "synthetic-pw-5523";
+    let nonce = unique_nonce();
+    let dir = std::env::temp_dir().join(format!("gridcraft-encrypt-{}-{nonce}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let path = dir.join("Book.xlsx");
+    let mut s = s();
+    s.execute("cell.set", json!({"cell": "A1", "input": "42"})).unwrap();
+    s.execute("file.save", json!({"path": path})).unwrap();
+    assert_eq!(gridcraft_xlsx::sniff(&std::fs::read(&path).unwrap()), gridcraft_xlsx::Format::Xlsx);
+
+    // A programmatic call names the password; without one it changes nothing.
+    assert!(s.execute("file.encrypt", json!({})).is_err());
+    assert!(s.execute("file.encrypt", json!({"password": "x".repeat(256)})).is_err(), "longer than Excel takes");
+    assert!(!s.doc().unwrap().is_dirty());
+    assert_eq!(s.execute("file.encrypt", json!({"password": PW})).unwrap()["encrypted"], true);
+    assert!(s.doc().unwrap().is_dirty(), "a new password waits for Save, as an edit does");
+    assert!(!serde_json::to_string(&s.journal).unwrap().contains(PW), "the password never reaches the journal");
+    assert!(!format!("{:?}", s.doc().unwrap()).contains(PW), "nor a debug print");
+
+    s.execute("file.save", json!({})).unwrap();
+    assert!(!s.doc().unwrap().is_dirty());
+    assert_eq!(a1_behind(&std::fs::read(&path).unwrap(), PW), Value::Number(42.0));
+    // The web's Save (a download) is encrypted too; a CSV copy is plain data, as in Excel.
+    let r = s.execute("file.saveBytes", json!({})).unwrap();
+    assert_eq!(a1_behind(&crate::io::base64_decode(r["base64"].as_str().unwrap()).unwrap(), PW), Value::Number(42.0));
+    assert!(s.execute("file.saveBytes", json!({"format": "csv"})).is_ok());
+    // A GridCraft workbook can't be encrypted, so it isn't written at all.
+    let json_path = dir.join("Book.json");
+    for (id, p) in [("file.saveAs", json!({"path": json_path})), ("file.saveBytes", json!({"format": "json"}))] {
+        let err = s.execute(id, p).unwrap_err().to_string();
+        assert!(err.contains(crate::io::PASSWORD_FORMAT), "{id}: {err}");
+    }
+    assert!(!json_path.exists());
+    assert_eq!(s.doc().unwrap().path.as_deref(), path.to_str());
+
+    // Removing the password is a change as well; the next save is a plain workbook again.
+    s.execute("file.encrypt", json!({"password": ""})).unwrap();
+    assert!(s.doc().unwrap().is_dirty());
+    s.execute("file.save", json!({})).unwrap();
+    assert_eq!(gridcraft_xlsx::sniff(&std::fs::read(&path).unwrap()), gridcraft_xlsx::Format::Xlsx);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

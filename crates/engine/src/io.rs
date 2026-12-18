@@ -60,7 +60,45 @@ pub const MODIFY_PASSWORD_REQUIRED: &str = "is reserved by its author. Enter the
 /// The error for a wrong password contains this.
 pub const WRONG_PASSWORD: &str = "The password is incorrect.";
 /// The first open warning of a workbook decrypted with its password.
-pub const DECRYPTED_NOTICE: &str = "This workbook was password-protected. GridCraft saves it without the password.";
+pub const DECRYPTED_NOTICE: &str =
+    "This workbook is password-protected. Saving keeps its password; File › Info › Encrypt with Password changes or removes it.";
+/// [`DECRYPTED_NOTICE`] for a workbook whose password GridCraft can't encrypt with again (empty,
+/// or longer than Excel allows): it saves without one.
+pub const DECRYPTED_UNKEPT_NOTICE: &str = "This workbook was password-protected with a password GridCraft can't save with. Save As writes it without a password; File › Info › Encrypt with Password sets a new one.";
+/// The error for saving a password-protected workbook in a format that can't hold the password
+/// and would become the workbook's file (a GridCraft workbook, `.json`).
+pub const PASSWORD_FORMAT: &str = "A GridCraft workbook (.json) can't be password-protected. Save it as an Excel workbook (.xlsx), or remove the password first (File › Info › Encrypt with Password).";
+
+/// The password an `.xlsx` save encrypts a workbook with. `Debug` never shows it, so it stays out
+/// of logs and panics.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Password(String);
+
+impl Password {
+    /// A password Excel would take: not empty, and not longer than it allows.
+    pub fn new(password: &str) -> std::result::Result<Password, String> {
+        gridcraft_xlsx::check_password(password)?;
+        Ok(Password(password.to_string()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Password {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Password(..)")
+    }
+}
+
+/// `bytes`, an `.xlsx` package, encrypted with `password` when there is one.
+pub fn encrypt_if(bytes: Vec<u8>, password: Option<&Password>) -> Result<Vec<u8>> {
+    match password {
+        Some(pw) => gridcraft_xlsx::encrypt(&bytes, pw.as_str()).map_err(|e| EngineError::Other(format!("We can't encrypt the workbook: {e}."))),
+        None => Ok(bytes),
+    }
+}
 
 /// How the open warning about Google Sheets formulas that kept their saved values begins.
 pub use gridcraft_xlsx::GOOGLE_SHEETS_ADVISORY_PREFIX;

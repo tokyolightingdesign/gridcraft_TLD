@@ -1173,6 +1173,44 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
     ("Percentile", "パーセンタイル"),
     ("Formula", "数式"),
     ("More Rules…", "その他のルール…"),
+    // File › Info › Encrypt with Password.
+    ("Encrypt with Password", "パスワードを使用して暗号化"),
+    ("Encrypt with Password…", "パスワードを使用して暗号化…"),
+    ("A password is required to open this workbook.", "このブックを開くにはパスワードが必要です。"),
+    ("A password will be required to open this workbook once it is saved.", "保存すると、このブックを開くときにパスワードが必要になります。"),
+    ("The password will be removed when the workbook is saved.", "保存すると、このブックのパスワードは解除されます。"),
+    ("Require a password to open this workbook.", "ブックを開くときにパスワードを要求します。"),
+    (
+        "This workbook asks for a password when its .xlsx file is opened. Type a new password to change it.",
+        "このブックの .xlsx ファイルを開くときはパスワードが必要です。変更するには新しいパスワードを入力してください。",
+    ),
+    (
+        "Type a password that the workbook's .xlsx file asks for when it is opened.",
+        "ブックの .xlsx ファイルを開くときに要求するパスワードを入力してください。",
+    ),
+    ("Reenter password:", "パスワードの再入力:"),
+    ("Remove the password", "パスワードを解除する"),
+    (
+        "A lost password can't be recovered, and without it the file can't be opened. Passwords are case-sensitive. The password applies when the workbook is next saved.",
+        "パスワードを忘れると復元できず、ファイルを開けなくなります。パスワードでは大文字と小文字が区別されます。パスワードは次にブックを保存したときに適用されます。",
+    ),
+    (
+        "The passwords don't match. Type the same password in both boxes.",
+        "パスワードが一致しません。両方のボックスに同じパスワードを入力してください。",
+    ),
+    ("passwords are at most 255 characters", "パスワードは 255 文字以内で指定してください。"),
+    (
+        "This workbook is password-protected. Saving keeps its password; File › Info › Encrypt with Password changes or removes it.",
+        "このブックはパスワードで保護されています。保存してもパスワードは保持されます。変更または解除するには [ファイル] › [情報] › [パスワードを使用して暗号化] を使用します。",
+    ),
+    (
+        "This workbook was password-protected with a password GridCraft can't save with. Save As writes it without a password; File › Info › Encrypt with Password sets a new one.",
+        "このブックは、GridCraft では保存に使用できないパスワードで保護されていました。[名前を付けて保存] ではパスワードなしで保存されます。新しいパスワードは [ファイル] › [情報] › [パスワードを使用して暗号化] で設定できます。",
+    ),
+    (
+        "A GridCraft workbook (.json) can't be password-protected. Save it as an Excel workbook (.xlsx), or remove the password first (File › Info › Encrypt with Password).",
+        "GridCraft ブック (.json) はパスワードで保護できません。Excel ブック (.xlsx) として保存するか、先にパスワードを解除してください ([ファイル] › [情報] › [パスワードを使用して暗号化])。",
+    ),
 ];
 
 /// Labels of the ribbon menus, pop-ups and palettes that the reference catalog does not cover (the

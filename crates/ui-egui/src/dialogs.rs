@@ -387,6 +387,29 @@ impl Dialog {
         dialog
     }
 
+    /// Encrypt with Password (File › Info).
+    fn encrypt_password(app: &SheetApp) -> Dialog {
+        use Field::*;
+        // The password the workbook has is never shown or filled in: a new one replaces
+        // it, and only the check box removes it, so OK on empty boxes changes nothing.
+        let encrypted = app.session.active().is_some_and(|d| d.encryption.is_some());
+        let intro = if encrypted {
+            "This workbook asks for a password when its .xlsx file is opened. Type a new password to change it."
+        } else {
+            "Type a password that the workbook's .xlsx file asks for when it is opened."
+        };
+        let mut fields = vec![
+            Note(intro.into()),
+            Password { key: "password", label: "Password:" },
+            Password { key: "confirmPassword", label: "Reenter password:" },
+        ];
+        if encrypted {
+            fields.push(Check { key: "removePassword", label: "Remove the password" });
+        }
+        fields.push(Note("A lost password can't be recovered, and without it the file can't be opened. Passwords are case-sensitive. The password applies when the workbook is next saved.".into()));
+        Dialog::form("encryptPassword", "Encrypt with Password", "file.encrypt", fields, json!({"password": "", "confirmPassword": ""}))
+    }
+
     pub fn open(app: &mut SheetApp, name: &str, params: Json) -> Option<Dialog> {
         let sel = app.session.active().map(|d| d.selection.current().a1()).unwrap_or_default();
         let active = app.session.active().map(|d| d.selection.active.a1()).unwrap_or_default();
@@ -564,6 +587,7 @@ impl Dialog {
                 vec![Password { key: "password", label: "Password:" }],
                 json!({"on": false}),
             ),
+            "encryptPassword" => Self::encrypt_password(app),
             "openPassword" => {
                 // The file rides along in the values (`path` on the desktop, `name` and `base64`
                 // on the web) and goes back to `file.open` with the password.
