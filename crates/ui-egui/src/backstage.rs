@@ -711,7 +711,9 @@ fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
     });
     ui.add_space(12.0);
     ui.horizontal(|ui| {
-        if square_button(ui, Icon::Lock, lang.tr("Encrypt with Password")).clicked() {
+        // The tile's own label: the title beside it gives the full name, so a language whose name
+        // wraps past the tile can shorten it here.
+        if square_button(ui, Icon::Lock, lang.tr("Info|Encrypt with Password")).clicked() {
             app.run_or_alert("file.encrypt", json!({}));
         }
         ui.add_space(12.0);

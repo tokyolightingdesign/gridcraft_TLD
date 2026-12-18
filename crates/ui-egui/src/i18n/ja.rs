@@ -1188,6 +1188,7 @@ pub(super) const DIALOGS: &[(&str, &str)] = &[
         "Type a password that the workbook's .xlsx file asks for when it is opened.",
         "ブックの .xlsx ファイルを開くときに要求するパスワードを入力してください。",
     ),
+    ("Info|Encrypt with Password", "暗号化"),
     ("Reenter password:", "パスワードの再入力:"),
     ("Remove the password", "パスワードを解除する"),
     (
