@@ -101,12 +101,13 @@ Root: HKA; Subkey: "Software\Classes\GridCraftTLD.TextData\Application"; ValueTy
 Root: HKA; Subkey: "Software\Classes\GridCraftTLD.TextData\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{#AppDescJa}"; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\GridCraftTLD.TextData\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\gridcraft.exe"",0"; Tasks: assoc
 ; ---- 「プログラムから開く」の候補 (値の名前だけが使われる。既定のアプリは変えない)
-Root: HKA; Subkey: "Software\Classes\.xlsx\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.Workbook"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\.xlsm\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.Workbook"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\.xlsb\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.Workbook"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\.ods\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.Workbook"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\.csv\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.TextData"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\.tsv\OpenWithProgids"; ValueType: none; ValueName: "GridCraftTLD.TextData"; Flags: uninsdeletevalue; Tasks: assoc
+; ValueType: none は値を作らない (キーだけ) ので、空文字の値で登録する
+Root: HKA; Subkey: "Software\Classes\.xlsx\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.Workbook"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.xlsm\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.Workbook"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.xlsb\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.Workbook"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.ods\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.Workbook"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.csv\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.TextData"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\.tsv\OpenWithProgids"; ValueType: string; ValueName: "GridCraftTLD.TextData"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoc
 ; ---- 設定 › 既定のアプリ に出す登録
 Root: HKA; Subkey: "Software\GridCraftTLD"; Flags: uninsdeletekeyifempty; Tasks: assoc
 Root: HKA; Subkey: "Software\GridCraftTLD\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppNameJa}"; Flags: uninsdeletekey; Tasks: assoc
