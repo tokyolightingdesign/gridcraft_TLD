@@ -2,6 +2,13 @@
 use super::updates_ui;
 use super::{SheetApp, desktop_theme};
 
+/// The TLD build (tokyolightingdesign/gridcraft_TLD, branch tld/installer) is installed from the
+/// company's own installer (packaging/windows-tld). The stock updater would replace it with the
+/// official release, which has no File ▸ Info ▸ Encrypt with Password, so this build never checks.
+const TLD_INTERNAL_BUILD: bool = true;
+const TLD_UPDATE_MESSAGE: &str =
+    "GridCraft TLD版は社内配布版のため、ここからは更新しません。\n新しい版は社内の配布フォルダにあるインストーラーで入れ直してください。";
+
 impl SheetApp {
     /// Runs a command and shows its error in a message box (for menu/ribbon clicks).
     /// Follow the desktop's light/dark choice while the app runs (Linux; the desktop app calls
@@ -31,6 +38,9 @@ impl SheetApp {
     /// web). A found release opens the update prompt; nothing is shown when GridCraft is current.
     /// A nightly channel has no update feed of its own: the Launcher installs and replaces it.
     pub fn start_update_check(&mut self) {
+        if TLD_INTERNAL_BUILD {
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if crate::channel::stable_services_allowed() {
             updates_ui::start(self, false);
@@ -43,6 +53,10 @@ impl SheetApp {
         // app's folders, and an install would replace a Launcher-managed copy.
         if !crate::channel::stable_services_allowed() {
             self.message = Some((crate::channel::name().into(), "GridCraft Nightly is updated by ArtCraft Launcher.".into()));
+            return;
+        }
+        if TLD_INTERNAL_BUILD {
+            self.message = Some(("GridCraft TLD版".into(), TLD_UPDATE_MESSAGE.into()));
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
